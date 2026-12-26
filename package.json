@@ -1,0 +1,51 @@
+{
+  "name": "shopee-sls-toolkit",
+  "version": "0.1.0",
+  "description": "Lightweight open-source toolkit for parsing Shopee SLS shipping rate Excel workbooks, diffing versions, checking live API discrepancies, and calculating hidden shipping fees & pricing.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "shopee-sls": "./src/cli/index.js"
+  },
+  "exports": {
+    ".": "./src/core/index.js",
+    "./calculator": "./src/core/calculator.js",
+    "./api-client": "./src/core/api-client.js",
+    "./excel-parser": "./src/core/excel-parser.js",
+    "./diff": "./src/core/diff.js"
+  },
+  "files": [
+    "src",
+    "dist",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "serve": "node src/server/index.js",
+    "cli": "node src/cli/index.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "shopee",
+    "sls",
+    "cross-border",
+    "shipping",
+    "hidden-fee",
+    "pricing-calculator",
+    "excel-parser",
+    "diff"
+  ],
+  "dependencies": {
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6"
+  }
+}

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>shopee-sls-toolkit — Shopee 运费表解析与藏价计算工具</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c53b1f'/%3E%3Ctext x='9' y='24' font-family='sans-serif' font-weight='bold' font-size='22' fill='white'%3ES%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand">
+          <div class="logo">S</div>
+          <div>
+            <h1>shopee-sls-toolkit</h1>
+            <p class="subtitle">开源 · 本地运算 · 免登录 · Shopee SLS 运费表解析 / Diff / 藏价计算</p>
+          </div>
+        </div>
+        <div class="api-status">
+          <span id="api-badge" role="status" class="badge badge-muted">未同步官方 API</span>
+          <button id="btn-sync-api" class="btn btn-primary">同步官方费率</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="tabs" aria-label="工具">
+        <button class="tab active" data-tab="calc">藏价与定价计算器</button>
+        <button class="tab" data-tab="parse">官方 Excel 解析与体检</button>
+        <button class="tab" data-tab="diff">新旧运费表 Diff</button>
+        <button class="tab" data-tab="batch">CSV 批量算价</button>
+      </nav>
+
+      <!-- Tab 1: Calculator -->
+      <section id="tab-calc" class="panel active">
+        <div class="grid-2">
+          <div class="card">
+            <h2>1. 站点与包裹参数</h2>
+            <div class="form-row">
+              <label>
+                站点
+                <select id="calc-site">
+                  <option value="MY">马来西亚 (MY · MYR)</option>
+                  <option value="TH">泰国 (TH · THB)</option>
+                  <option value="SG">新加坡 (SG · SGD)</option>
+                </select>
+              </label>
+              <label>
+                费率生效日期（可选）
+                <input id="calc-date" type="date" />
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                货物类型
+                <select id="calc-cargo"></select>
+              </label>
+              <label>
+                区域
+                <select id="calc-zone"></select>
+              </label>
+            </div>
+            <label>
+              物流渠道
+              <select id="calc-channel"></select>
+            </label>
+            <div class="form-row-4">
+              <label>
+                实重 (g)
+                <input id="calc-weight" type="number" min="1" step="1" value="250" />
+              </label>
+              <label>
+                长 (cm)
+                <input id="calc-length" type="number" min="0" step="0.1" placeholder="选填" />
+              </label>
+              <label>
+                宽 (cm)
+                <input id="calc-width" type="number" min="0" step="0.1" placeholder="选填" />
+              </label>
+              <label>
+                高 (cm)
+                <input id="calc-height" type="number" min="0" step="0.1" placeholder="选填" />
+              </label>
+            </div>
+            <p id="weight-note" class="hint">计费重：250g（未填尺寸，按实重计算）</p>
+
+            <h2 class="mt">2. 成本与平台扣点</h2>
+            <p class="hint">预填汇率和费用仅作演示。请按店铺实际费率填写，买家运费默认不计入定价成本。</p>
+            <div class="form-row-3">
+              <label>
+                采购价 (CNY)
+                <input id="calc-cost" type="number" min="0" step="0.1" value="12.5" />
+              </label>
+              <label>
+                国内运费 (CNY)
+                <input id="calc-domestic" type="number" min="0" step="0.1" value="3" />
+              </label>
+              <label>
+                汇率 (1 CNY = ?)
+                <input id="calc-fx" type="number" min="0.0001" step="0.01" value="0.58" />
+              </label>
+            </div>
+            <div class="form-row-4">
+              <label>
+                佣金 (%)
+                <input id="calc-comm" type="number" min="0" max="99" step="0.1" value="25" />
+              </label>
+              <label>
+                交易费 (%)
+                <input id="calc-tx" type="number" min="0" max="99" step="0.1" value="5" />
+              </label>
+              <label>
+                技术支持费 (%)
+                <input id="calc-tech" type="number" min="0" max="99" step="0.1" value="5" />
+              </label>
+              <label>
+                固定单费 (当地币)
+                <input id="calc-fixed" type="number" min="0" step="0.01" value="0.54" />
+              </label>
+            </div>
+            <div class="form-row-3">
+              <label>
+                目标利润率 (%)
+                <input id="calc-margin" type="number" min="0" max="90" step="0.5" value="12" />
+              </label>
+              <label>
+                折后系数 (0.5=5折)
+                <input id="calc-discount" type="number" min="0.05" max="1" step="0.05" value="0.5" />
+              </label>
+              <label>
+                拟售价测算 (选填)
+                <input id="calc-at-price" type="number" min="0" step="0.1" placeholder="如 35" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>测算结果</h2>
+            <div id="calc-empty" role="status" class="empty">点击右上角「同步官方最新费率」后自动计算。</div>
+            <div id="calc-results" class="hidden">
+              <div class="kpi-grid">
+                <div class="kpi">
+                  <span class="kpi-label">卖家藏价（跨境物流成本）</span>
+                  <strong id="kpi-seller" class="kpi-value">-</strong>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-label">买家支付运费</span>
+                  <strong id="kpi-buyer" class="kpi-value">-</strong>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-label">保本折后售价</span>
+                  <strong id="kpi-breakeven" class="kpi-value">-</strong>
+                </div>
+                <div class="kpi highlight">
+                  <span class="kpi-label">目标折后售价</span>
+                  <strong id="kpi-target" class="kpi-value">-</strong>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-label">建议标价（折前）</span>
+                  <strong id="kpi-list" class="kpi-value">-</strong>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-label">单笔目标利润</span>
+                  <strong id="kpi-profit" class="kpi-value">-</strong>
+                </div>
+              </div>
+              <div id="at-price-box" class="callout hidden"></div>
+              <div id="calc-breakdown" class="breakdown"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <h2>当前站点全渠道横向对比（同重量）</h2>
+          <div class="table-wrap">
+            <table id="channel-compare-table">
+              <thead>
+                <tr>
+                  <th>货物类型</th>
+                  <th>渠道</th>
+                  <th>区域</th>
+                  <th>卖家藏价</th>
+                  <th>买家运费</th>
+                  <th>SLS 总运费</th>
+                  <th>保本价</th>
+                  <th>目标折后价</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Excel Parser -->
+      <section id="tab-parse" class="panel">
+        <div class="card">
+          <h2>拖入 Shopee 官方《跨境物流成本（藏价）计算工具》.xlsx</h2>
+          <p class="hint">所有解析均在浏览器本地完成，不会上传任何文件到服务器。</p>
+          <div id="parse-drop" class="dropzone" role="button" tabindex="0">
+            <p>点击或拖拽 <code>.xlsx</code> 文件到这里</p>
+            <input id="parse-file" type="file" accept=".xlsx,.xls" hidden />
+          </div>
+          <div id="parse-summary" class="hidden mt"></div>
+        </div>
+
+        <div id="parse-health-card" class="card mt hidden">
+          <h2>缓存错误（各表前 46 行，不含目录和费率汇总，未重算公式）</h2>
+          <ul id="parse-health-list" class="issue-list"></ul>
+        </div>
+
+        <div id="parse-rates-card" class="card mt hidden">
+          <div class="card-head">
+            <h2>费率汇总表（物流成本价格详解）</h2>
+            <select id="parse-site-filter">
+              <option value="">全部站点</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table id="parse-rates-table">
+              <thead>
+                <tr>
+                  <th>表类型</th>
+                  <th>站点</th>
+                  <th>渠道</th>
+                  <th>区域</th>
+                  <th>卖家藏价规则</th>
+                  <th>示例藏价</th>
+                  <th>买家运费规则</th>
+                  <th>示例买家</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="parse-log-card" class="card mt hidden">
+          <h2>最近变更日志（运费变更目录）</h2>
+          <div class="table-wrap">
+            <table id="parse-log-table">
+              <thead>
+                <tr>
+                  <th>生效日期</th>
+                  <th>渠道 / 站点</th>
+                  <th>变更内容</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Diff -->
+      <section id="tab-diff" class="panel">
+        <div class="card">
+          <h2>新旧官方 Excel 对比（自动区分「卖家藏价」与「仅买家运费」）</h2>
+          <div class="grid-2 mt">
+            <div id="diff-old-drop" class="dropzone" role="button" tabindex="0">
+              <p><strong>旧版表</strong>：点击或拖拽 <code>.xlsx</code></p>
+              <span id="diff-old-name" class="hint">未选择</span>
+              <input id="diff-old-file" type="file" accept=".xlsx,.xls" hidden />
+            </div>
+            <div id="diff-new-drop" class="dropzone" role="button" tabindex="0">
+              <p><strong>新版表</strong>：点击或拖拽 <code>.xlsx</code></p>
+              <span id="diff-new-name" class="hint">未选择</span>
+              <input id="diff-new-file" type="file" accept=".xlsx,.xls" hidden />
+            </div>
+          </div>
+          <div class="actions mt">
+            <button id="btn-run-diff" class="btn btn-primary" disabled>开始对比</button>
+            <label class="inline-check">
+              <input id="diff-only-seller" type="checkbox" />
+              仅看「卖家藏价」变动
+            </label>
+            <select id="diff-site-filter">
+              <option value="">全部站点</option>
+            </select>
+            <button id="btn-copy-md" class="btn hidden">复制完整 Markdown 报告</button>
+          </div>
+          <div id="diff-summary" class="hidden mt"></div>
+        </div>
+
+        <div id="diff-result-card" class="card mt hidden">
+          <h2>变动明细</h2>
+          <div class="table-wrap">
+            <table id="diff-table">
+              <thead>
+                <tr>
+                  <th>类型</th>
+                  <th>站点</th>
+                  <th>渠道</th>
+                  <th>区域</th>
+                  <th>卖家藏价 (旧 → 新)</th>
+                  <th>买家运费 (旧 → 新)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Batch CSV -->
+      <section id="tab-batch" class="panel">
+        <div class="card">
+          <h2>CSV 批量算价（复用当前「藏价与定价计算器」所选站点/渠道与费率）</h2>
+          <p id="batch-selection" class="callout"></p>
+          <p class="hint">必填 <code>cost_cny,weight_g</code>，可选 <code>sku,length_cm,width_cm,height_cm,domestic_cny,sale_price</code></p>
+          <p id="batch-message" role="alert"></p>
+          <textarea aria-label="CSV 数据" id="batch-csv" rows="6">sku,cost_cny,weight_g,length_cm,width_cm,height_cm,sale_price
+CAT-TOY-01,12.5,250,20,15,10,35
+CAT-BOWL-02,18.0,420,22,22,12,49
+CAT-HOUSE-03,35.0,850,40,35,10,89</textarea>
+          <div class="actions mt">
+            <button id="btn-batch-run" class="btn btn-primary">批量计算</button>
+            <button id="btn-batch-download" class="btn hidden">下载结果 CSV</button>
+          </div>
+        </div>
+
+        <div id="batch-result-card" class="card mt hidden">
+          <h2>批量结果</h2>
+          <div class="table-wrap">
+            <table id="batch-table">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>采购价(¥)</th>
+                  <th>计费重(g)</th>
+                  <th>藏价</th>
+                  <th>保本价</th>
+                  <th>目标折后价</th>
+                  <th>建议标价</th>
+                  <th>目标利润(¥)</th>
+                  <th>拟售价利润</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="container footer">
+      免责声明：<code>shopee-sls-toolkit</code>（MIT 开源协议）不分发任何官方内部 <code>.xlsx</code> 文件；所有计算结果仅供参考，实际扣费与结算以 Shopee 中国卖家中心账单为准。
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

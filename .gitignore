@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.xlsx
+*.xls
+*.xlsm
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+coverage/
